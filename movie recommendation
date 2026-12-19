@@ -1,0 +1,73 @@
+import pandas as pd
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+# Sample movie data
+movies = pd.DataFrame({
+    "title": [
+        "Inception",
+        "Interstellar",
+        "The Dark Knight",
+        "Avengers Endgame",
+        "Titanic",
+        "Joker",
+        "The Matrix",
+        "Spider-Man",
+        "Sholay",
+        "3 Idiots"
+    ],
+    "genres": [
+        "sci-fi thriller action",
+        "sci-fi drama adventure",
+        "action crime drama",
+        "action adventure sci-fi",
+        "romance drama tragedy",
+        "crime drama thriller",
+        "sci-fi action thriller",
+        "action adventure fantasy",
+        "action drama adventure",
+        "comedy drama family"
+    ]
+})
+
+# Convert genres into vectors
+vectorizer = CountVectorizer()
+genre_matrix = vectorizer.fit_transform(movies["genres"])
+
+# Compute similarity between movies
+similarity = cosine_similarity(genre_matrix)
+
+def recommend_movie(movie_title, num_recommendations=3):
+    movie_title = movie_title.strip().lower()
+
+    if movie_title not in movies["title"].str.lower().values:
+        return f"Movie '{movie_title}' not found in database."
+
+    idx = movies[movies["title"].str.lower() == movie_title].index[0]
+
+    similar_movies = list(enumerate(similarity[idx]))
+    similar_movies = sorted(similar_movies, key=lambda x: x[1], reverse=True)
+
+    recommendations = []
+    for i, score in similar_movies[1:num_recommendations + 1]:
+        recommendations.append((movies.iloc[i]["title"], round(score, 2)))
+
+    return recommendations
+
+def main():
+    print("Movie Recommendation System")
+    print("---------------------------")
+    user_movie = input("Enter a movie you like: ")
+
+    result = recommend_movie(user_movie)
+
+    if isinstance(result, str):
+        print(result)
+    else:
+        print("
+Recommended Movies:")
+        for title, score in result:
+            print(f"- {title} (similarity: {score})")
+
+if __name__ == "__main__":
+    main()
